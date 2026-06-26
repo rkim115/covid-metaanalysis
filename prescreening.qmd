@@ -4,23 +4,146 @@ format: html
 editor: visual
 ---
 
-## Quarto
-
-Quarto enables you to weave together content and executable code into a finished document. To learn more about Quarto see <https://quarto.org>.
-
-## Running Code
-
-When you click the **Render** button a document will be generated that includes both content and the output of embedded code. You can embed code like this:
 
 ```{r}
-1 + 1
-```
+#| label: load-packages
+library(readxl)
+library(tidyverse)
+library(lubridate)
+library(janitor)
+library(ggplot2)
+library(scales)
+library(janitor)
+theme_set(
+  theme_classic(base_size = 12) +
+    theme(
+      text = element_text(family = "inter")
+    )
+)
 
-You can add options to executable code like this
+```
 
 ```{r}
-#| echo: false
-2 * 2
+df <- read_excel("Copy of Data Extraction Spreadsheet.xlsx")
+df <- df %>%
+  mutate(
+    midpoint_month = as.Date(midpoint_month),
+    study_id = factor(study_id),
+    region = factor(region),
+    country = factor(country),
+    study_design = factor(study_design),
+    imd_decile = factor(imd_decile),
+    ci_width = upper_confidence_interval - lower_confidence_interval
+  )
 ```
 
-The `echo: false` option disables the printing of code (only output is displayed).
+```{r}
+#| label: data-summary
+
+study_summary <- df %>%
+  summarise(
+    n_observations = n(),
+    n_studies = n_distinct(study_id),
+    n_regions = n_distinct(region),
+    n_countries = n_distinct(country),
+    earliest_month = min(midpoint_month, na.rm = TRUE),
+    latest_month = max(midpoint_month, na.rm = TRUE),
+    median_sample_size = median(sample_size, na.rm = TRUE),
+    iqr_sample_size = IQR(sample_size, na.rm = TRUE),
+    min_sample_size = min(sample_size, na.rm = TRUE),
+    max_sample_size = max(sample_size, na.rm = TRUE)
+  )
+
+study_design_table <- df %>%
+  tabyl(study_design) %>%
+  adorn_pct_formatting()
+
+study_design_table
+```
+```{r}
+#| label: seroprevalence-summary
+ggplot(df,
+       aes(midpoint_month,
+           seroprevalence_estimate)) +
+
+  geom_point(
+    alpha = 0.45,
+    size = 2,
+    colour = "grey30"
+  ) +
+
+  geom_smooth(
+    method = "loess",
+    colour = "black",
+    linewidth = 1
+  ) +
+
+  scale_y_continuous(labels = percent_format()) +
+
+  labs(
+    x = "Midpoint month",
+    y = "Seroprevalence estimate (%)",
+    title = "Overall Seroprevalence Over Time"
+  ) +
+
+  theme_classic(base_size = 12)
+```
+```{r}
+#| label: SES-distribution
+
+imd_rank_summary <- df %>%
+  summarise(
+    mean_imd_rank = mean(mean_imd_rank, na.rm = TRUE),
+    median_imd_rank = median(mean_imd_rank, na.rm = TRUE),
+    sd_imd_rank = sd(mean_imd_rank, na.rm = TRUE),
+    iqr_imd_rank = IQR(mean_imd_rank, na.rm = TRUE),
+    min_imd_rank = min(mean_imd_rank, na.rm = TRUE),
+    max_imd_rank = max(mean_imd_rank, na.rm = TRUE)
+  )
+
+imd_rank_summary
+imd_decile_table <- df %>%
+  tabyl(imd_decile) %>%
+  adorn_pct_formatting()
+
+imd_decile_table
+```
+
+
+```{r}
+#| label: seroprevalence-by-SES
+
+ggplot(df, aes(x = imd_decile, y = seroprevalence_estimate)) +
+  geom_boxplot(
+    fill = "grey85",
+    color = "grey30",
+    outlier.shape = NA,
+    width = 0.6
+  ) +
+  geom_jitter(
+    aes(size = sample_size),
+    width = 0.12,
+    alpha = 0.55,
+    color = "grey25"
+  ) +
+  scale_y_continuous(
+    labels = scales::percent_format(accuracy = 1),
+    limits = c(0, 0.8)
+  ) +
+  scale_size_continuous(
+    range = c(1.5, 5),
+    guide = "none"
+  ) +
+  labs(
+    x = "IMD decile",
+    y = "Seroprevalence estimate (%)",
+    title = "Seroprevalence by Socioeconomic Deprivation"
+  ) +
+  theme_classic(base_size = 12) +
+theme_classic(base_size = 12) +
+theme(
+  plot.title = element_text(size = 14),
+)
+
+```
+
