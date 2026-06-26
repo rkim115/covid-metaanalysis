@@ -1,0 +1,124 @@
+---
+title: "Random_effects_meta_analysis1"
+format: 
+  pdf:
+    keep-tex: true
+    include-in-header:
+      text: |
+        \usepackage{pdfpages}
+editor: visual
+---
+
+
+```{r}
+library(metafor)
+library(readxl)
+library(rlang)
+library(dplyr)
+```
+
+```{r}
+
+dat <- read_excel("Population Weighted Data Extraction Spreadsheet.xlsx")
+dat <- dat %>%
+  mutate(
+    positives = round(seroprevalence_estimate * sample_size)
+  )
+
+dat_es <- escalc(
+  measure = "PLO",
+  xi = positives,
+  ni = sample_size,
+  data = dat
+)
+
+m_re <- rma(
+  yi,
+  vi,
+  data = dat_es,
+  method = "REML"
+)
+
+summary(m_re)
+
+predict(m_re, transf = transf.ilogit)
+```
+
+
+```{r, fig.width=10, fig.height=15}
+
+idx1 <- 1:44
+dat1 <- dat_es[idx1, ]
+m1 <- rma(yi, vi, data = dat1, method = "REML")
+
+par(mar = c(4, 4, 2, 2))
+
+forest(
+  m1,
+  slab = paste(dat1$study_id, dat1$region, sep = ", "),
+  transf = transf.ilogit,
+  xlab = "Seroprevalence",
+  cex = 1
+)
+```
+
+\newpage
+
+```{r, fig.width=10, fig.height=15}
+
+idx2 <- 45:88
+dat2 <- dat_es[idx2, ]
+m2 <- rma(yi, vi, data = dat2, method = "REML")
+
+par(mar = c(4, 4, 2, 2))
+
+forest(
+  m2,
+  slab = paste(dat2$study_id, dat2$region, sep = ", "),
+  transf = transf.ilogit,
+  xlab = "Seroprevalence",
+  cex = 1
+)
+```
+
+\newpage
+
+```{r, fig.width=10, fig.height=15}
+
+idx3 <- 89:132
+dat3 <- dat_es[idx3, ]
+m3 <- rma(yi, vi, data = dat3, method = "REML")
+
+forest(
+  m3,
+  slab = paste(dat3$study_id, dat3$region, sep = ", "),
+  transf = transf.ilogit,
+  xlab = "Seroprevalence",
+  cex = 1
+)
+```
+
+
+
+
+```{r}
+#| label: heterogeneity
+
+cat("Tau² =", m_re$tau2, "\n")
+cat("Tau =", m_re$tau, "\n")
+cat("I² =", round(m_re$I2,1), "%\n")
+cat("Q =", round(m_re$QE,2), "\n")
+cat("p =", m_re$QEp, "\n")
+```
+
+```{r}
+#| label: funnel-plot
+
+funnel(
+  m_re,
+  atransf = transf.ilogit
+)
+
+regtest(m_re)
+```
+
