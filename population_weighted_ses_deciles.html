@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.5.56">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>weighted_ses</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="population_weighted_ses_deciles_files/libs/clipboard/clipboard.min.js"></script>
+<script src="population_weighted_ses_deciles_files/libs/quarto-html/quarto.js"></script>
+<script src="population_weighted_ses_deciles_files/libs/quarto-html/popper.min.js"></script>
+<script src="population_weighted_ses_deciles_files/libs/quarto-html/tippy.umd.min.js"></script>
+<script src="population_weighted_ses_deciles_files/libs/quarto-html/anchor.min.js"></script>
+<link href="population_weighted_ses_deciles_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="population_weighted_ses_deciles_files/libs/quarto-html/quarto-syntax-highlighting.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="population_weighted_ses_deciles_files/libs/bootstrap/bootstrap.min.js"></script>
+<link href="population_weighted_ses_deciles_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="population_weighted_ses_deciles_files/libs/bootstrap/bootstrap.min.css" rel="stylesheet" id="quarto-bootstrap" data-mode="light">
+
+
+</head>
+
+<body class="fullcontent">
+
+<div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
+
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">weighted_ses</h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<div class="cell">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(readxl)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(dplyr)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>
+Attaching package: 'dplyr'</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>The following objects are masked from 'package:stats':
+
+    filter, lag</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>The following objects are masked from 'package:base':
+
+    intersect, setdiff, setequal, union</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(janitor)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>
+Attaching package: 'janitor'</code></pre>
+</div>
+<div class="cell-output cell-output-stderr">
+<pre><code>The following objects are masked from 'package:stats':
+
+    chisq.test, fisher.test</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(stringr)</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(writexl)</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tibble)</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>imd <span class="ot">&lt;-</span> <span class="fu">read_excel</span>(<span class="st">"Merged IMD and Population Data (Gaps).xlsx"</span>) <span class="sc">%&gt;%</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">clean_names</span>() <span class="sc">%&gt;%</span></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rename</span>(<span class="at">raw_area =</span> x1) <span class="sc">%&gt;%</span></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>    <span class="at">raw_area =</span> <span class="fu">as.character</span>(raw_area),</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">imd_rank =</span> <span class="fu">as.numeric</span>(imd_rank),</span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>    <span class="at">population =</span> <span class="fu">as.numeric</span>(population),</span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>    <span class="co"># Converts "Birmingham 067A" -&gt; "Birmingham"</span></span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>    <span class="at">lad_name =</span> <span class="fu">str_remove</span>(raw_area, <span class="st">"</span><span class="sc">\\</span><span class="st">s+[0-9]{3}[A-Z]$"</span>),</span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>    <span class="at">lad_name =</span> <span class="fu">str_squish</span>(lad_name)</span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>  )</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>New names:
+• `` -&gt; `...1`</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Define LADs by English region</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>north_east <span class="ot">&lt;-</span> <span class="fu">c</span>(</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>  <span class="st">"County Durham"</span>, <span class="st">"Darlington"</span>, <span class="st">"Gateshead"</span>, <span class="st">"Hartlepool"</span>, <span class="st">"Middlesbrough"</span>,</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Newcastle upon Tyne"</span>, <span class="st">"North Tyneside"</span>, <span class="st">"Northumberland"</span>,</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Redcar and Cleveland"</span>, <span class="st">"South Tyneside"</span>, <span class="st">"Stockton-on-Tees"</span>, <span class="st">"Sunderland"</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>north_west <span class="ot">&lt;-</span> <span class="fu">c</span>(</span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Allerdale"</span>, <span class="st">"Barrow-in-Furness"</span>, <span class="st">"Blackburn with Darwen"</span>, <span class="st">"Blackpool"</span>, <span class="st">"Bolton"</span>,</span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Burnley"</span>, <span class="st">"Bury"</span>, <span class="st">"Carlisle"</span>, <span class="st">"Cheshire East"</span>, <span class="st">"Cheshire West and Chester"</span>,</span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Chorley"</span>, <span class="st">"Copeland"</span>, <span class="st">"Eden"</span>, <span class="st">"Fylde"</span>, <span class="st">"Halton"</span>, <span class="st">"Hyndburn"</span>, <span class="st">"Knowsley"</span>,</span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Lancaster"</span>, <span class="st">"Liverpool"</span>, <span class="st">"Manchester"</span>, <span class="st">"Oldham"</span>, <span class="st">"Pendle"</span>, <span class="st">"Preston"</span>,</span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Ribble Valley"</span>, <span class="st">"Rochdale"</span>, <span class="st">"Rossendale"</span>, <span class="st">"Salford"</span>, <span class="st">"Sefton"</span>, <span class="st">"South Lakeland"</span>,</span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a>  <span class="st">"South Ribble"</span>, <span class="st">"St Helens"</span>, <span class="st">"Stockport"</span>, <span class="st">"Tameside"</span>, <span class="st">"Trafford"</span>, <span class="st">"Warrington"</span>,</span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a>  <span class="st">"West Lancashire"</span>, <span class="st">"Wigan"</span>, <span class="st">"Wirral"</span>, <span class="st">"Wyre"</span></span>
+<span id="cb10-17"><a href="#cb10-17" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb10-18"><a href="#cb10-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-19"><a href="#cb10-19" aria-hidden="true" tabindex="-1"></a>yorkshire_humber <span class="ot">&lt;-</span> <span class="fu">c</span>(</span>
+<span id="cb10-20"><a href="#cb10-20" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Barnsley"</span>, <span class="st">"Bradford"</span>, <span class="st">"Calderdale"</span>, <span class="st">"Craven"</span>, <span class="st">"Doncaster"</span>,</span>
+<span id="cb10-21"><a href="#cb10-21" aria-hidden="true" tabindex="-1"></a>  <span class="st">"East Riding of Yorkshire"</span>, <span class="st">"Hambleton"</span>, <span class="st">"Harrogate"</span>, <span class="st">"Kingston upon Hull, City of"</span>,</span>
+<span id="cb10-22"><a href="#cb10-22" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Kirklees"</span>, <span class="st">"Leeds"</span>, <span class="st">"North East Lincolnshire"</span>, <span class="st">"North Lincolnshire"</span>, <span class="st">"Richmondshire"</span>,</span>
+<span id="cb10-23"><a href="#cb10-23" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Rotherham"</span>, <span class="st">"Ryedale"</span>, <span class="st">"Scarborough"</span>, <span class="st">"Selby"</span>, <span class="st">"Sheffield"</span>, <span class="st">"Wakefield"</span>, <span class="st">"York"</span></span>
+<span id="cb10-24"><a href="#cb10-24" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb10-25"><a href="#cb10-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-26"><a href="#cb10-26" aria-hidden="true" tabindex="-1"></a>east_midlands <span class="ot">&lt;-</span> <span class="fu">c</span>(</span>
+<span id="cb10-27"><a href="#cb10-27" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Amber Valley"</span>, <span class="st">"Ashfield"</span>, <span class="st">"Bassetlaw"</span>, <span class="st">"Blaby"</span>, <span class="st">"Bolsover"</span>, <span class="st">"Boston"</span>, <span class="st">"Broxtowe"</span>,</span>
+<span id="cb10-28"><a href="#cb10-28" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Charnwood"</span>, <span class="st">"Chesterfield"</span>, <span class="st">"Corby"</span>, <span class="st">"Daventry"</span>, <span class="st">"Derby"</span>, <span class="st">"Derbyshire Dales"</span>,</span>
+<span id="cb10-29"><a href="#cb10-29" aria-hidden="true" tabindex="-1"></a>  <span class="st">"East Lindsey"</span>, <span class="st">"East Northamptonshire"</span>, <span class="st">"Erewash"</span>, <span class="st">"Gedling"</span>, <span class="st">"Harborough"</span>, <span class="st">"High Peak"</span>,</span>
+<span id="cb10-30"><a href="#cb10-30" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Hinckley and Bosworth"</span>, <span class="st">"Kettering"</span>, <span class="st">"Leicester"</span>, <span class="st">"Lincoln"</span>, <span class="st">"Mansfield"</span>, <span class="st">"Melton"</span>,</span>
+<span id="cb10-31"><a href="#cb10-31" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Newark and Sherwood"</span>, <span class="st">"North East Derbyshire"</span>, <span class="st">"North Kesteven"</span>, <span class="st">"North West Leicestershire"</span>,</span>
+<span id="cb10-32"><a href="#cb10-32" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Northampton"</span>, <span class="st">"Nottingham"</span>, <span class="st">"Oadby and Wigston"</span>, <span class="st">"Rutland"</span>, <span class="st">"South Derbyshire"</span>,</span>
+<span id="cb10-33"><a href="#cb10-33" aria-hidden="true" tabindex="-1"></a>  <span class="st">"South Holland"</span>, <span class="st">"South Kesteven"</span>, <span class="st">"South Northamptonshire"</span>, <span class="st">"Wellingborough"</span>, <span class="st">"West Lindsey"</span></span>
+<span id="cb10-34"><a href="#cb10-34" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb10-35"><a href="#cb10-35" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-36"><a href="#cb10-36" aria-hidden="true" tabindex="-1"></a>west_midlands <span class="ot">&lt;-</span> <span class="fu">c</span>(</span>
+<span id="cb10-37"><a href="#cb10-37" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Birmingham"</span>, <span class="st">"Bromsgrove"</span>, <span class="st">"Cannock Chase"</span>, <span class="st">"Coventry"</span>, <span class="st">"Dudley"</span>, <span class="st">"East Staffordshire"</span>,</span>
+<span id="cb10-38"><a href="#cb10-38" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Herefordshire, County of"</span>, <span class="st">"Lichfield"</span>, <span class="st">"Malvern Hills"</span>, <span class="st">"Newcastle-under-Lyme"</span>,</span>
+<span id="cb10-39"><a href="#cb10-39" aria-hidden="true" tabindex="-1"></a>  <span class="st">"North Warwickshire"</span>, <span class="st">"Nuneaton and Bedworth"</span>, <span class="st">"Redditch"</span>, <span class="st">"Rugby"</span>, <span class="st">"Sandwell"</span>,</span>
+<span id="cb10-40"><a href="#cb10-40" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Shropshire"</span>, <span class="st">"Solihull"</span>, <span class="st">"South Staffordshire"</span>, <span class="st">"Stafford"</span>, <span class="st">"Staffordshire Moorlands"</span>,</span>
+<span id="cb10-41"><a href="#cb10-41" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Stoke-on-Trent"</span>, <span class="st">"Stratford-on-Avon"</span>, <span class="st">"Tamworth"</span>, <span class="st">"Telford and Wrekin"</span>, <span class="st">"Walsall"</span>,</span>
+<span id="cb10-42"><a href="#cb10-42" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Warwick"</span>, <span class="st">"Wolverhampton"</span>, <span class="st">"Worcester"</span>, <span class="st">"Wychavon"</span>, <span class="st">"Wyre Forest"</span></span>
+<span id="cb10-43"><a href="#cb10-43" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb10-44"><a href="#cb10-44" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-45"><a href="#cb10-45" aria-hidden="true" tabindex="-1"></a>east_of_england <span class="ot">&lt;-</span> <span class="fu">c</span>(</span>
+<span id="cb10-46"><a href="#cb10-46" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Babergh"</span>, <span class="st">"Basildon"</span>, <span class="st">"Bedford"</span>, <span class="st">"Braintree"</span>, <span class="st">"Breckland"</span>, <span class="st">"Brentwood"</span>, <span class="st">"Broadland"</span>,</span>
+<span id="cb10-47"><a href="#cb10-47" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Broxbourne"</span>, <span class="st">"Cambridge"</span>, <span class="st">"Castle Point"</span>, <span class="st">"Central Bedfordshire"</span>, <span class="st">"Chelmsford"</span>, <span class="st">"Colchester"</span>,</span>
+<span id="cb10-48"><a href="#cb10-48" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Dacorum"</span>, <span class="st">"East Cambridgeshire"</span>, <span class="st">"East Hertfordshire"</span>, <span class="st">"East Suffolk"</span>, <span class="st">"Epping Forest"</span>,</span>
+<span id="cb10-49"><a href="#cb10-49" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Fenland"</span>, <span class="st">"Forest Heath"</span>, <span class="st">"Great Yarmouth"</span>, <span class="st">"Hertsmere"</span>, <span class="st">"Huntingdonshire"</span>, <span class="st">"Ipswich"</span>,</span>
+<span id="cb10-50"><a href="#cb10-50" aria-hidden="true" tabindex="-1"></a>  <span class="st">"King's Lynn and West Norfolk"</span>, <span class="st">"Luton"</span>, <span class="st">"Maldon"</span>, <span class="st">"Mid Suffolk"</span>, <span class="st">"North Hertfordshire"</span>,</span>
+<span id="cb10-51"><a href="#cb10-51" aria-hidden="true" tabindex="-1"></a>  <span class="st">"North Norfolk"</span>, <span class="st">"Norwich"</span>, <span class="st">"Peterborough"</span>, <span class="st">"Rochford"</span>, <span class="st">"South Cambridgeshire"</span>,</span>
+<span id="cb10-52"><a href="#cb10-52" aria-hidden="true" tabindex="-1"></a>  <span class="st">"South Norfolk"</span>, <span class="st">"Southend-on-Sea"</span>, <span class="st">"St Albans"</span>, <span class="st">"Stevenage"</span>, <span class="st">"Suffolk Coastal"</span>, <span class="st">"Tendring"</span>,</span>
+<span id="cb10-53"><a href="#cb10-53" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Three Rivers"</span>, <span class="st">"Thurrock"</span>, <span class="st">"Uttlesford"</span>, <span class="st">"Watford"</span>, <span class="st">"Waveney"</span>, <span class="st">"Welwyn Hatfield"</span>, <span class="st">"West Suffolk"</span></span>
+<span id="cb10-54"><a href="#cb10-54" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb10-55"><a href="#cb10-55" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-56"><a href="#cb10-56" aria-hidden="true" tabindex="-1"></a>london <span class="ot">&lt;-</span> <span class="fu">c</span>(</span>
+<span id="cb10-57"><a href="#cb10-57" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Barking and Dagenham"</span>, <span class="st">"Barnet"</span>, <span class="st">"Bexley"</span>, <span class="st">"Brent"</span>, <span class="st">"Bromley"</span>, <span class="st">"Camden"</span>, <span class="st">"City of London"</span>,</span>
+<span id="cb10-58"><a href="#cb10-58" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Croydon"</span>, <span class="st">"Ealing"</span>, <span class="st">"Enfield"</span>, <span class="st">"Greenwich"</span>, <span class="st">"Hackney"</span>, <span class="st">"Hammersmith and Fulham"</span>,</span>
+<span id="cb10-59"><a href="#cb10-59" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Haringey"</span>, <span class="st">"Harrow"</span>, <span class="st">"Havering"</span>, <span class="st">"Hillingdon"</span>, <span class="st">"Hounslow"</span>, <span class="st">"Islington"</span>,</span>
+<span id="cb10-60"><a href="#cb10-60" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Kensington and Chelsea"</span>, <span class="st">"Kingston upon Thames"</span>, <span class="st">"Lambeth"</span>, <span class="st">"Lewisham"</span>, <span class="st">"Merton"</span>, <span class="st">"Newham"</span>,</span>
+<span id="cb10-61"><a href="#cb10-61" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Redbridge"</span>, <span class="st">"Richmond upon Thames"</span>, <span class="st">"Southwark"</span>, <span class="st">"Sutton"</span>, <span class="st">"Tower Hamlets"</span>,</span>
+<span id="cb10-62"><a href="#cb10-62" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Waltham Forest"</span>, <span class="st">"Wandsworth"</span>, <span class="st">"Westminster"</span></span>
+<span id="cb10-63"><a href="#cb10-63" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb10-64"><a href="#cb10-64" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-65"><a href="#cb10-65" aria-hidden="true" tabindex="-1"></a>south_east <span class="ot">&lt;-</span> <span class="fu">c</span>(</span>
+<span id="cb10-66"><a href="#cb10-66" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Adur"</span>, <span class="st">"Arun"</span>, <span class="st">"Ashford"</span>, <span class="st">"Aylesbury Vale"</span>, <span class="st">"Basingstoke and Deane"</span>, <span class="st">"Bracknell Forest"</span>,</span>
+<span id="cb10-67"><a href="#cb10-67" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Brighton and Hove"</span>, <span class="st">"Canterbury"</span>, <span class="st">"Cherwell"</span>, <span class="st">"Chichester"</span>, <span class="st">"Chiltern"</span>, <span class="st">"Crawley"</span>,</span>
+<span id="cb10-68"><a href="#cb10-68" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Dartford"</span>, <span class="st">"Dover"</span>, <span class="st">"East Hampshire"</span>, <span class="st">"Eastbourne"</span>, <span class="st">"Eastleigh"</span>, <span class="st">"Elmbridge"</span>,</span>
+<span id="cb10-69"><a href="#cb10-69" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Epsom and Ewell"</span>, <span class="st">"Fareham"</span>, <span class="st">"Gosport"</span>, <span class="st">"Gravesham"</span>, <span class="st">"Guildford"</span>, <span class="st">"Hart"</span>, <span class="st">"Hastings"</span>,</span>
+<span id="cb10-70"><a href="#cb10-70" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Havant"</span>, <span class="st">"Horsham"</span>, <span class="st">"Isle of Wight"</span>, <span class="st">"Lewes"</span>, <span class="st">"Maidstone"</span>, <span class="st">"Medway"</span>, <span class="st">"Mid Sussex"</span>,</span>
+<span id="cb10-71"><a href="#cb10-71" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Milton Keynes"</span>, <span class="st">"Mole Valley"</span>, <span class="st">"New Forest"</span>, <span class="st">"Oxford"</span>, <span class="st">"Portsmouth"</span>, <span class="st">"Reading"</span>,</span>
+<span id="cb10-72"><a href="#cb10-72" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Reigate and Banstead"</span>, <span class="st">"Rother"</span>, <span class="st">"Runnymede"</span>, <span class="st">"Rushmoor"</span>, <span class="st">"Sevenoaks"</span>, <span class="st">"Slough"</span>,</span>
+<span id="cb10-73"><a href="#cb10-73" aria-hidden="true" tabindex="-1"></a>  <span class="st">"South Bucks"</span>, <span class="st">"South Oxfordshire"</span>, <span class="st">"Southampton"</span>, <span class="st">"Spelthorne"</span>, <span class="st">"Surrey Heath"</span>, <span class="st">"Swale"</span>,</span>
+<span id="cb10-74"><a href="#cb10-74" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Tandridge"</span>, <span class="st">"Test Valley"</span>, <span class="st">"Thanet"</span>, <span class="st">"Tonbridge and Malling"</span>, <span class="st">"Tunbridge Wells"</span>,</span>
+<span id="cb10-75"><a href="#cb10-75" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Vale of White Horse"</span>, <span class="st">"Waverley"</span>, <span class="st">"Wealden"</span>, <span class="st">"West Berkshire"</span>, <span class="st">"West Oxfordshire"</span>,</span>
+<span id="cb10-76"><a href="#cb10-76" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Winchester"</span>, <span class="st">"Windsor and Maidenhead"</span>, <span class="st">"Woking"</span>, <span class="st">"Wokingham"</span>, <span class="st">"Worthing"</span>, <span class="st">"Wycombe"</span></span>
+<span id="cb10-77"><a href="#cb10-77" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb10-78"><a href="#cb10-78" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-79"><a href="#cb10-79" aria-hidden="true" tabindex="-1"></a>south_west <span class="ot">&lt;-</span> <span class="fu">c</span>(</span>
+<span id="cb10-80"><a href="#cb10-80" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Bath and North East Somerset"</span>, <span class="st">"Bournemouth, Christchurch and Poole"</span>, <span class="st">"Bristol, City of"</span>,</span>
+<span id="cb10-81"><a href="#cb10-81" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Cheltenham"</span>, <span class="st">"Cornwall"</span>, <span class="st">"Cotswold"</span>, <span class="st">"Dorset"</span>, <span class="st">"East Devon"</span>, <span class="st">"Exeter"</span>, <span class="st">"Forest of Dean"</span>,</span>
+<span id="cb10-82"><a href="#cb10-82" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Gloucester"</span>, <span class="st">"Isles of Scilly"</span>, <span class="st">"Mendip"</span>, <span class="st">"Mid Devon"</span>, <span class="st">"North Devon"</span>, <span class="st">"North Somerset"</span>,</span>
+<span id="cb10-83"><a href="#cb10-83" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Plymouth"</span>, <span class="st">"Sedgemoor"</span>, <span class="st">"Somerset West and Taunton"</span>, <span class="st">"South Gloucestershire"</span>, <span class="st">"South Hams"</span>,</span>
+<span id="cb10-84"><a href="#cb10-84" aria-hidden="true" tabindex="-1"></a>  <span class="st">"South Somerset"</span>, <span class="st">"Stroud"</span>, <span class="st">"Swindon"</span>, <span class="st">"Tewkesbury"</span>, <span class="st">"Torbay"</span>, <span class="st">"Torridge"</span>, <span class="st">"West Devon"</span>,</span>
+<span id="cb10-85"><a href="#cb10-85" aria-hidden="true" tabindex="-1"></a>  <span class="st">"Wiltshire"</span></span>
+<span id="cb10-86"><a href="#cb10-86" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb10-87"><a href="#cb10-87" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-88"><a href="#cb10-88" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-89"><a href="#cb10-89" aria-hidden="true" tabindex="-1"></a><span class="co"># Define the exact study geographies needed</span></span>
+<span id="cb10-90"><a href="#cb10-90" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-91"><a href="#cb10-91" aria-hidden="true" tabindex="-1"></a>study_region_lookup <span class="ot">&lt;-</span> <span class="fu">bind_rows</span>(</span>
+<span id="cb10-92"><a href="#cb10-92" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tibble</span>(<span class="at">lad_name =</span> north_east, <span class="at">region =</span> <span class="st">"North East"</span>),</span>
+<span id="cb10-93"><a href="#cb10-93" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tibble</span>(<span class="at">lad_name =</span> north_west, <span class="at">region =</span> <span class="st">"North West"</span>),</span>
+<span id="cb10-94"><a href="#cb10-94" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tibble</span>(<span class="at">lad_name =</span> yorkshire_humber, <span class="at">region =</span> <span class="st">"Yorkshire and the Humber"</span>),</span>
+<span id="cb10-95"><a href="#cb10-95" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tibble</span>(<span class="at">lad_name =</span> east_midlands, <span class="at">region =</span> <span class="st">"East Midlands"</span>),</span>
+<span id="cb10-96"><a href="#cb10-96" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tibble</span>(<span class="at">lad_name =</span> west_midlands, <span class="at">region =</span> <span class="st">"West Midlands"</span>),</span>
+<span id="cb10-97"><a href="#cb10-97" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tibble</span>(<span class="at">lad_name =</span> east_of_england, <span class="at">region =</span> <span class="st">"East of England"</span>),</span>
+<span id="cb10-98"><a href="#cb10-98" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tibble</span>(<span class="at">lad_name =</span> london, <span class="at">region =</span> <span class="st">"London"</span>),</span>
+<span id="cb10-99"><a href="#cb10-99" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tibble</span>(<span class="at">lad_name =</span> south_east, <span class="at">region =</span> <span class="st">"South East"</span>),</span>
+<span id="cb10-100"><a href="#cb10-100" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tibble</span>(<span class="at">lad_name =</span> south_east, <span class="at">region =</span> <span class="st">"South East England"</span>),</span>
+<span id="cb10-101"><a href="#cb10-101" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tibble</span>(<span class="at">lad_name =</span> south_west, <span class="at">region =</span> <span class="st">"South West"</span>),</span>
+<span id="cb10-102"><a href="#cb10-102" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-103"><a href="#cb10-103" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Composite study regions</span></span>
+<span id="cb10-104"><a href="#cb10-104" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tibble</span>(<span class="at">lad_name =</span> <span class="fu">c</span>(east_midlands, west_midlands), <span class="at">region =</span> <span class="st">"Midlands"</span>),</span>
+<span id="cb10-105"><a href="#cb10-105" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tibble</span>(<span class="at">lad_name =</span> <span class="fu">c</span>(north_east, yorkshire_humber), <span class="at">region =</span> <span class="st">"North East and Yorkshire"</span>),</span>
+<span id="cb10-106"><a href="#cb10-106" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-107"><a href="#cb10-107" aria-hidden="true" tabindex="-1"></a>  <span class="co"># Area-specific study regions</span></span>
+<span id="cb10-108"><a href="#cb10-108" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tibble</span>(<span class="at">lad_name =</span> <span class="st">"Birmingham"</span>, <span class="at">region =</span> <span class="st">"Birmingham"</span>),</span>
+<span id="cb10-109"><a href="#cb10-109" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tibble</span>(<span class="at">lad_name =</span> <span class="fu">c</span>(</span>
+<span id="cb10-110"><a href="#cb10-110" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Amber Valley"</span>, <span class="st">"Bolsover"</span>, <span class="st">"Chesterfield"</span>, <span class="st">"Derbyshire Dales"</span>, <span class="st">"Erewash"</span>, <span class="st">"High Peak"</span>,</span>
+<span id="cb10-111"><a href="#cb10-111" aria-hidden="true" tabindex="-1"></a>    <span class="st">"North East Derbyshire"</span>, <span class="st">"South Derbyshire"</span></span>
+<span id="cb10-112"><a href="#cb10-112" aria-hidden="true" tabindex="-1"></a>  ), <span class="at">region =</span> <span class="st">"Derbyshire"</span>),</span>
+<span id="cb10-113"><a href="#cb10-113" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tibble</span>(<span class="at">lad_name =</span> <span class="fu">c</span>(</span>
+<span id="cb10-114"><a href="#cb10-114" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Bolton"</span>, <span class="st">"Bury"</span>, <span class="st">"Manchester"</span>, <span class="st">"Oldham"</span>, <span class="st">"Rochdale"</span>, <span class="st">"Salford"</span>, <span class="st">"Stockport"</span>,</span>
+<span id="cb10-115"><a href="#cb10-115" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Tameside"</span>, <span class="st">"Trafford"</span>, <span class="st">"Wigan"</span></span>
+<span id="cb10-116"><a href="#cb10-116" aria-hidden="true" tabindex="-1"></a>  ), <span class="at">region =</span> <span class="st">"Greater Manchester"</span>),</span>
+<span id="cb10-117"><a href="#cb10-117" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tibble</span>(<span class="at">lad_name =</span> <span class="fu">c</span>(</span>
+<span id="cb10-118"><a href="#cb10-118" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Broxbourne"</span>, <span class="st">"Dacorum"</span>, <span class="st">"East Hertfordshire"</span>, <span class="st">"Hertsmere"</span>, <span class="st">"North Hertfordshire"</span>,</span>
+<span id="cb10-119"><a href="#cb10-119" aria-hidden="true" tabindex="-1"></a>    <span class="st">"St Albans"</span>, <span class="st">"Stevenage"</span>, <span class="st">"Three Rivers"</span>, <span class="st">"Watford"</span>, <span class="st">"Welwyn Hatfield"</span></span>
+<span id="cb10-120"><a href="#cb10-120" aria-hidden="true" tabindex="-1"></a>  ), <span class="at">region =</span> <span class="st">"Hertfordshire"</span>),</span>
+<span id="cb10-121"><a href="#cb10-121" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tibble</span>(<span class="at">lad_name =</span> <span class="fu">c</span>(</span>
+<span id="cb10-122"><a href="#cb10-122" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Barking and Dagenham"</span>, <span class="st">"Hackney"</span>, <span class="st">"Havering"</span>, <span class="st">"Newham"</span>, <span class="st">"Redbridge"</span>,</span>
+<span id="cb10-123"><a href="#cb10-123" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Tower Hamlets"</span>, <span class="st">"Waltham Forest"</span></span>
+<span id="cb10-124"><a href="#cb10-124" aria-hidden="true" tabindex="-1"></a>  ), <span class="at">region =</span> <span class="st">"East London"</span>),</span>
+<span id="cb10-125"><a href="#cb10-125" aria-hidden="true" tabindex="-1"></a>  <span class="fu">tibble</span>(<span class="at">lad_name =</span> <span class="fu">c</span>(</span>
+<span id="cb10-126"><a href="#cb10-126" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Barnet"</span>, <span class="st">"Brent"</span>, <span class="st">"Ealing"</span>, <span class="st">"Hammersmith and Fulham"</span>, <span class="st">"Harrow"</span>, <span class="st">"Hillingdon"</span>,</span>
+<span id="cb10-127"><a href="#cb10-127" aria-hidden="true" tabindex="-1"></a>    <span class="st">"Hounslow"</span>, <span class="st">"Kensington and Chelsea"</span>, <span class="st">"Richmond upon Thames"</span></span>
+<span id="cb10-128"><a href="#cb10-128" aria-hidden="true" tabindex="-1"></a>  ), <span class="at">region =</span> <span class="st">"West London"</span>)</span>
+<span id="cb10-129"><a href="#cb10-129" aria-hidden="true" tabindex="-1"></a>) <span class="sc">%&gt;%</span></span>
+<span id="cb10-130"><a href="#cb10-130" aria-hidden="true" tabindex="-1"></a>  <span class="fu">distinct</span>(lad_name, region)</span>
+<span id="cb10-131"><a href="#cb10-131" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-132"><a href="#cb10-132" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-133"><a href="#cb10-133" aria-hidden="true" tabindex="-1"></a><span class="co"># Check LAD matching</span></span>
+<span id="cb10-134"><a href="#cb10-134" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-135"><a href="#cb10-135" aria-hidden="true" tabindex="-1"></a>matched_lads <span class="ot">&lt;-</span> <span class="fu">sort</span>(<span class="fu">unique</span>(<span class="fu">intersect</span>(imd<span class="sc">$</span>lad_name, study_region_lookup<span class="sc">$</span>lad_name)))</span>
+<span id="cb10-136"><a href="#cb10-136" aria-hidden="true" tabindex="-1"></a>unmatched_lookup_lads <span class="ot">&lt;-</span> <span class="fu">sort</span>(<span class="fu">unique</span>(<span class="fu">setdiff</span>(study_region_lookup<span class="sc">$</span>lad_name, imd<span class="sc">$</span>lad_name)))</span>
+<span id="cb10-137"><a href="#cb10-137" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-138"><a href="#cb10-138" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">"Matched LADs:"</span>, <span class="fu">length</span>(matched_lads), <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Matched LADs: 312 </code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cat</span>(<span class="st">"Lookup LADs not found in data:"</span>, <span class="fu">length</span>(unmatched_lookup_lads), <span class="st">"</span><span class="sc">\n</span><span class="st">"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>Lookup LADs not found in data: 4 </code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(unmatched_lookup_lads)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code>[1] "Bristol, City of"            "Herefordshire, County of"   
+[3] "Kingston upon Hull, City of" "St Helens"                  </code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Calculate population-weighted mean IMD rank by study region</span></span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a>imd_region <span class="ot">&lt;-</span> imd <span class="sc">%&gt;%</span></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">inner_join</span>(study_region_lookup, <span class="at">by =</span> <span class="st">"lad_name"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stderr">
+<pre><code>Warning in inner_join(., study_region_lookup, by = "lad_name"): Detected an unexpected many-to-many relationship between `x` and `y`.
+ℹ Row 1 of `x` matches multiple rows in `y`.
+ℹ Row 222 of `y` matches multiple rows in `x`.
+ℹ If a many-to-many relationship is expected, set `relationship =
+  "many-to-many"` to silence this warning.</code></pre>
+</div>
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>weighted_imd <span class="ot">&lt;-</span> imd_region <span class="sc">%&gt;%</span></span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(region) <span class="sc">%&gt;%</span></span>
+<span id="cb18-3"><a href="#cb18-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
+<span id="cb18-4"><a href="#cb18-4" aria-hidden="true" tabindex="-1"></a>    <span class="at">total_population =</span> <span class="fu">sum</span>(population, <span class="at">na.rm =</span> <span class="cn">TRUE</span>),</span>
+<span id="cb18-5"><a href="#cb18-5" aria-hidden="true" tabindex="-1"></a>    <span class="at">weighted_imd_rank =</span> <span class="fu">sum</span>(imd_rank <span class="sc">*</span> population, <span class="at">na.rm =</span> <span class="cn">TRUE</span>) <span class="sc">/</span> <span class="fu">sum</span>(population, <span class="at">na.rm =</span> <span class="cn">TRUE</span>),</span>
+<span id="cb18-6"><a href="#cb18-6" aria-hidden="true" tabindex="-1"></a>    <span class="at">n_lsoas =</span> <span class="fu">n</span>(),</span>
+<span id="cb18-7"><a href="#cb18-7" aria-hidden="true" tabindex="-1"></a>    <span class="at">n_lads =</span> <span class="fu">n_distinct</span>(lad_name),</span>
+<span id="cb18-8"><a href="#cb18-8" aria-hidden="true" tabindex="-1"></a>    <span class="at">.groups =</span> <span class="st">"drop"</span></span>
+<span id="cb18-9"><a href="#cb18-9" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">%&gt;%</span></span>
+<span id="cb18-10"><a href="#cb18-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(</span>
+<span id="cb18-11"><a href="#cb18-11" aria-hidden="true" tabindex="-1"></a>    <span class="at">national_imd_decile =</span> <span class="fu">case_when</span>(</span>
+<span id="cb18-12"><a href="#cb18-12" aria-hidden="true" tabindex="-1"></a>      weighted_imd_rank <span class="sc">&lt;=</span> <span class="dv">3284</span> <span class="sc">~</span> <span class="dv">1</span>,</span>
+<span id="cb18-13"><a href="#cb18-13" aria-hidden="true" tabindex="-1"></a>      weighted_imd_rank <span class="sc">&lt;=</span> <span class="dv">6568</span> <span class="sc">~</span> <span class="dv">2</span>,</span>
+<span id="cb18-14"><a href="#cb18-14" aria-hidden="true" tabindex="-1"></a>      weighted_imd_rank <span class="sc">&lt;=</span> <span class="dv">9852</span> <span class="sc">~</span> <span class="dv">3</span>,</span>
+<span id="cb18-15"><a href="#cb18-15" aria-hidden="true" tabindex="-1"></a>      weighted_imd_rank <span class="sc">&lt;=</span> <span class="dv">13136</span> <span class="sc">~</span> <span class="dv">4</span>,</span>
+<span id="cb18-16"><a href="#cb18-16" aria-hidden="true" tabindex="-1"></a>      weighted_imd_rank <span class="sc">&lt;=</span> <span class="dv">16420</span> <span class="sc">~</span> <span class="dv">5</span>,</span>
+<span id="cb18-17"><a href="#cb18-17" aria-hidden="true" tabindex="-1"></a>      weighted_imd_rank <span class="sc">&lt;=</span> <span class="dv">19704</span> <span class="sc">~</span> <span class="dv">6</span>,</span>
+<span id="cb18-18"><a href="#cb18-18" aria-hidden="true" tabindex="-1"></a>      weighted_imd_rank <span class="sc">&lt;=</span> <span class="dv">22988</span> <span class="sc">~</span> <span class="dv">7</span>,</span>
+<span id="cb18-19"><a href="#cb18-19" aria-hidden="true" tabindex="-1"></a>      weighted_imd_rank <span class="sc">&lt;=</span> <span class="dv">26272</span> <span class="sc">~</span> <span class="dv">8</span>,</span>
+<span id="cb18-20"><a href="#cb18-20" aria-hidden="true" tabindex="-1"></a>      weighted_imd_rank <span class="sc">&lt;=</span> <span class="dv">29556</span> <span class="sc">~</span> <span class="dv">9</span>,</span>
+<span id="cb18-21"><a href="#cb18-21" aria-hidden="true" tabindex="-1"></a>      <span class="cn">TRUE</span> <span class="sc">~</span> <span class="dv">10</span></span>
+<span id="cb18-22"><a href="#cb18-22" aria-hidden="true" tabindex="-1"></a>    )</span>
+<span id="cb18-23"><a href="#cb18-23" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">%&gt;%</span></span>
+<span id="cb18-24"><a href="#cb18-24" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(region)</span>
+<span id="cb18-25"><a href="#cb18-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-26"><a href="#cb18-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-27"><a href="#cb18-27" aria-hidden="true" tabindex="-1"></a><span class="co"># Export outputs</span></span>
+<span id="cb18-28"><a href="#cb18-28" aria-hidden="true" tabindex="-1"></a>region_composition <span class="ot">&lt;-</span> study_region_lookup <span class="sc">%&gt;%</span></span>
+<span id="cb18-29"><a href="#cb18-29" aria-hidden="true" tabindex="-1"></a>  <span class="fu">group_by</span>(region) <span class="sc">%&gt;%</span></span>
+<span id="cb18-30"><a href="#cb18-30" aria-hidden="true" tabindex="-1"></a>  <span class="fu">summarise</span>(</span>
+<span id="cb18-31"><a href="#cb18-31" aria-hidden="true" tabindex="-1"></a>    <span class="at">constituent_lads =</span> <span class="fu">paste</span>(<span class="fu">sort</span>(<span class="fu">unique</span>(lad_name)), <span class="at">collapse =</span> <span class="st">"; "</span>),</span>
+<span id="cb18-32"><a href="#cb18-32" aria-hidden="true" tabindex="-1"></a>    <span class="at">.groups =</span> <span class="st">"drop"</span></span>
+<span id="cb18-33"><a href="#cb18-33" aria-hidden="true" tabindex="-1"></a>  ) <span class="sc">%&gt;%</span></span>
+<span id="cb18-34"><a href="#cb18-34" aria-hidden="true" tabindex="-1"></a>  <span class="fu">arrange</span>(region)</span>
+<span id="cb18-35"><a href="#cb18-35" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-36"><a href="#cb18-36" aria-hidden="true" tabindex="-1"></a><span class="fu">write_xlsx</span>(</span>
+<span id="cb18-37"><a href="#cb18-37" aria-hidden="true" tabindex="-1"></a>  <span class="fu">list</span>(</span>
+<span id="cb18-38"><a href="#cb18-38" aria-hidden="true" tabindex="-1"></a>    <span class="at">weighted_imd_by_region =</span> weighted_imd,</span>
+<span id="cb18-39"><a href="#cb18-39" aria-hidden="true" tabindex="-1"></a>    <span class="at">region_composition =</span> region_composition,</span>
+<span id="cb18-40"><a href="#cb18-40" aria-hidden="true" tabindex="-1"></a>    <span class="at">unmatched_lookup_lads =</span> <span class="fu">tibble</span>(<span class="at">lad_name =</span> unmatched_lookup_lads)</span>
+<span id="cb18-41"><a href="#cb18-41" aria-hidden="true" tabindex="-1"></a>  ),</span>
+<span id="cb18-42"><a href="#cb18-42" aria-hidden="true" tabindex="-1"></a>  <span class="st">"population_weighted_imd_deciles_by_region.xlsx"</span></span>
+<span id="cb18-43"><a href="#cb18-43" aria-hidden="true" tabindex="-1"></a>)</span>
+<span id="cb18-44"><a href="#cb18-44" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb18-45"><a href="#cb18-45" aria-hidden="true" tabindex="-1"></a><span class="fu">print</span>(weighted_imd)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output cell-output-stdout">
+<pre><code># A tibble: 18 × 6
+   region  total_population weighted_imd_rank n_lsoas n_lads national_imd_decile
+   &lt;chr&gt;              &lt;dbl&gt;             &lt;dbl&gt;   &lt;int&gt;  &lt;int&gt;               &lt;dbl&gt;
+ 1 Birmin…          1150646             7017.     696      1                   3
+ 2 Derbys…           788880            17107.     514      8                   6
+ 3 East L…          1993596            10308.    1179      7                   4
+ 4 East M…          3950338            15452.    2849     39                   5
+ 5 East o…          6182227            15971.    4081     47                   5
+ 6 Greate…          2847959            11446.    1768     10                   4
+ 7 Hertfo…          1193394            20448.     759     10                   7
+ 8 London           8889743            13831.    5270     33                   5
+ 9 Midlan…          9684942            14167.    6436     68                   5
+10 North …          2636676            11589.    1822     12                   4
+11 North …          7832578            13033.    5134     32                   4
+12 North …          7181726            12783.    4599     38                   4
+13 South …          8538252            18915.    5705     66                   6
+14 South …          8538252            18915.    5705     66                   6
+15 South …          5038907            13752.    3174     28                   5
+16 West L…          2496208            15426.    1460      9                   5
+17 West M…          5734604            13281.    3587     29                   5
+18 Yorksh…          5195902            13765.    3312     20                   5</code></pre>
+</div>
+</div>
+
+</main>
+<!-- /main column -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    // For code content inside modals, clipBoardJS needs to be initialized with a container option
+    // TODO: Check when it could be a function (https://github.com/zenorocha/clipboard.js/issues/860)
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp('/' + window.location.host + '/');
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      // TODO in 1.5, we should make sure this works without a callout special case
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

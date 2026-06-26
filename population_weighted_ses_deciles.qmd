@@ -1,0 +1,223 @@
+---
+title: "weighted_ses"
+format: html
+editor: visual
+---
+
+```{r}
+
+library(readxl)
+library(dplyr)
+library(janitor)
+library(stringr)
+library(writexl)
+library(tibble)
+
+
+imd <- read_excel("Merged IMD and Population Data (Gaps).xlsx") %>%
+  clean_names() %>%
+  rename(raw_area = x1) %>%
+  mutate(
+    raw_area = as.character(raw_area),
+    imd_rank = as.numeric(imd_rank),
+    population = as.numeric(population),
+    # Converts "Birmingham 067A" -> "Birmingham"
+    lad_name = str_remove(raw_area, "\\s+[0-9]{3}[A-Z]$"),
+    lad_name = str_squish(lad_name)
+  )
+
+
+# Define LADs by English region
+
+north_east <- c(
+  "County Durham", "Darlington", "Gateshead", "Hartlepool", "Middlesbrough",
+  "Newcastle upon Tyne", "North Tyneside", "Northumberland",
+  "Redcar and Cleveland", "South Tyneside", "Stockton-on-Tees", "Sunderland"
+)
+
+north_west <- c(
+  "Allerdale", "Barrow-in-Furness", "Blackburn with Darwen", "Blackpool", "Bolton",
+  "Burnley", "Bury", "Carlisle", "Cheshire East", "Cheshire West and Chester",
+  "Chorley", "Copeland", "Eden", "Fylde", "Halton", "Hyndburn", "Knowsley",
+  "Lancaster", "Liverpool", "Manchester", "Oldham", "Pendle", "Preston",
+  "Ribble Valley", "Rochdale", "Rossendale", "Salford", "Sefton", "South Lakeland",
+  "South Ribble", "St Helens", "Stockport", "Tameside", "Trafford", "Warrington",
+  "West Lancashire", "Wigan", "Wirral", "Wyre"
+)
+
+yorkshire_humber <- c(
+  "Barnsley", "Bradford", "Calderdale", "Craven", "Doncaster",
+  "East Riding of Yorkshire", "Hambleton", "Harrogate", "Kingston upon Hull, City of",
+  "Kirklees", "Leeds", "North East Lincolnshire", "North Lincolnshire", "Richmondshire",
+  "Rotherham", "Ryedale", "Scarborough", "Selby", "Sheffield", "Wakefield", "York"
+)
+
+east_midlands <- c(
+  "Amber Valley", "Ashfield", "Bassetlaw", "Blaby", "Bolsover", "Boston", "Broxtowe",
+  "Charnwood", "Chesterfield", "Corby", "Daventry", "Derby", "Derbyshire Dales",
+  "East Lindsey", "East Northamptonshire", "Erewash", "Gedling", "Harborough", "High Peak",
+  "Hinckley and Bosworth", "Kettering", "Leicester", "Lincoln", "Mansfield", "Melton",
+  "Newark and Sherwood", "North East Derbyshire", "North Kesteven", "North West Leicestershire",
+  "Northampton", "Nottingham", "Oadby and Wigston", "Rutland", "South Derbyshire",
+  "South Holland", "South Kesteven", "South Northamptonshire", "Wellingborough", "West Lindsey"
+)
+
+west_midlands <- c(
+  "Birmingham", "Bromsgrove", "Cannock Chase", "Coventry", "Dudley", "East Staffordshire",
+  "Herefordshire, County of", "Lichfield", "Malvern Hills", "Newcastle-under-Lyme",
+  "North Warwickshire", "Nuneaton and Bedworth", "Redditch", "Rugby", "Sandwell",
+  "Shropshire", "Solihull", "South Staffordshire", "Stafford", "Staffordshire Moorlands",
+  "Stoke-on-Trent", "Stratford-on-Avon", "Tamworth", "Telford and Wrekin", "Walsall",
+  "Warwick", "Wolverhampton", "Worcester", "Wychavon", "Wyre Forest"
+)
+
+east_of_england <- c(
+  "Babergh", "Basildon", "Bedford", "Braintree", "Breckland", "Brentwood", "Broadland",
+  "Broxbourne", "Cambridge", "Castle Point", "Central Bedfordshire", "Chelmsford", "Colchester",
+  "Dacorum", "East Cambridgeshire", "East Hertfordshire", "East Suffolk", "Epping Forest",
+  "Fenland", "Forest Heath", "Great Yarmouth", "Hertsmere", "Huntingdonshire", "Ipswich",
+  "King's Lynn and West Norfolk", "Luton", "Maldon", "Mid Suffolk", "North Hertfordshire",
+  "North Norfolk", "Norwich", "Peterborough", "Rochford", "South Cambridgeshire",
+  "South Norfolk", "Southend-on-Sea", "St Albans", "Stevenage", "Suffolk Coastal", "Tendring",
+  "Three Rivers", "Thurrock", "Uttlesford", "Watford", "Waveney", "Welwyn Hatfield", "West Suffolk"
+)
+
+london <- c(
+  "Barking and Dagenham", "Barnet", "Bexley", "Brent", "Bromley", "Camden", "City of London",
+  "Croydon", "Ealing", "Enfield", "Greenwich", "Hackney", "Hammersmith and Fulham",
+  "Haringey", "Harrow", "Havering", "Hillingdon", "Hounslow", "Islington",
+  "Kensington and Chelsea", "Kingston upon Thames", "Lambeth", "Lewisham", "Merton", "Newham",
+  "Redbridge", "Richmond upon Thames", "Southwark", "Sutton", "Tower Hamlets",
+  "Waltham Forest", "Wandsworth", "Westminster"
+)
+
+south_east <- c(
+  "Adur", "Arun", "Ashford", "Aylesbury Vale", "Basingstoke and Deane", "Bracknell Forest",
+  "Brighton and Hove", "Canterbury", "Cherwell", "Chichester", "Chiltern", "Crawley",
+  "Dartford", "Dover", "East Hampshire", "Eastbourne", "Eastleigh", "Elmbridge",
+  "Epsom and Ewell", "Fareham", "Gosport", "Gravesham", "Guildford", "Hart", "Hastings",
+  "Havant", "Horsham", "Isle of Wight", "Lewes", "Maidstone", "Medway", "Mid Sussex",
+  "Milton Keynes", "Mole Valley", "New Forest", "Oxford", "Portsmouth", "Reading",
+  "Reigate and Banstead", "Rother", "Runnymede", "Rushmoor", "Sevenoaks", "Slough",
+  "South Bucks", "South Oxfordshire", "Southampton", "Spelthorne", "Surrey Heath", "Swale",
+  "Tandridge", "Test Valley", "Thanet", "Tonbridge and Malling", "Tunbridge Wells",
+  "Vale of White Horse", "Waverley", "Wealden", "West Berkshire", "West Oxfordshire",
+  "Winchester", "Windsor and Maidenhead", "Woking", "Wokingham", "Worthing", "Wycombe"
+)
+
+south_west <- c(
+  "Bath and North East Somerset", "Bournemouth, Christchurch and Poole", "Bristol, City of",
+  "Cheltenham", "Cornwall", "Cotswold", "Dorset", "East Devon", "Exeter", "Forest of Dean",
+  "Gloucester", "Isles of Scilly", "Mendip", "Mid Devon", "North Devon", "North Somerset",
+  "Plymouth", "Sedgemoor", "Somerset West and Taunton", "South Gloucestershire", "South Hams",
+  "South Somerset", "Stroud", "Swindon", "Tewkesbury", "Torbay", "Torridge", "West Devon",
+  "Wiltshire"
+)
+
+
+# Define the exact study geographies needed
+
+study_region_lookup <- bind_rows(
+  tibble(lad_name = north_east, region = "North East"),
+  tibble(lad_name = north_west, region = "North West"),
+  tibble(lad_name = yorkshire_humber, region = "Yorkshire and the Humber"),
+  tibble(lad_name = east_midlands, region = "East Midlands"),
+  tibble(lad_name = west_midlands, region = "West Midlands"),
+  tibble(lad_name = east_of_england, region = "East of England"),
+  tibble(lad_name = london, region = "London"),
+  tibble(lad_name = south_east, region = "South East"),
+  tibble(lad_name = south_east, region = "South East England"),
+  tibble(lad_name = south_west, region = "South West"),
+
+  # Composite study regions
+  tibble(lad_name = c(east_midlands, west_midlands), region = "Midlands"),
+  tibble(lad_name = c(north_east, yorkshire_humber), region = "North East and Yorkshire"),
+
+  # Area-specific study regions
+  tibble(lad_name = "Birmingham", region = "Birmingham"),
+  tibble(lad_name = c(
+    "Amber Valley", "Bolsover", "Chesterfield", "Derbyshire Dales", "Erewash", "High Peak",
+    "North East Derbyshire", "South Derbyshire"
+  ), region = "Derbyshire"),
+  tibble(lad_name = c(
+    "Bolton", "Bury", "Manchester", "Oldham", "Rochdale", "Salford", "Stockport",
+    "Tameside", "Trafford", "Wigan"
+  ), region = "Greater Manchester"),
+  tibble(lad_name = c(
+    "Broxbourne", "Dacorum", "East Hertfordshire", "Hertsmere", "North Hertfordshire",
+    "St Albans", "Stevenage", "Three Rivers", "Watford", "Welwyn Hatfield"
+  ), region = "Hertfordshire"),
+  tibble(lad_name = c(
+    "Barking and Dagenham", "Hackney", "Havering", "Newham", "Redbridge",
+    "Tower Hamlets", "Waltham Forest"
+  ), region = "East London"),
+  tibble(lad_name = c(
+    "Barnet", "Brent", "Ealing", "Hammersmith and Fulham", "Harrow", "Hillingdon",
+    "Hounslow", "Kensington and Chelsea", "Richmond upon Thames"
+  ), region = "West London")
+) %>%
+  distinct(lad_name, region)
+
+
+# Check LAD matching
+
+matched_lads <- sort(unique(intersect(imd$lad_name, study_region_lookup$lad_name)))
+unmatched_lookup_lads <- sort(unique(setdiff(study_region_lookup$lad_name, imd$lad_name)))
+
+cat("Matched LADs:", length(matched_lads), "\n")
+cat("Lookup LADs not found in data:", length(unmatched_lookup_lads), "\n")
+print(unmatched_lookup_lads)
+
+# Calculate population-weighted mean IMD rank by study region
+
+imd_region <- imd %>%
+  inner_join(study_region_lookup, by = "lad_name")
+
+weighted_imd <- imd_region %>%
+  group_by(region) %>%
+  summarise(
+    total_population = sum(population, na.rm = TRUE),
+    weighted_imd_rank = sum(imd_rank * population, na.rm = TRUE) / sum(population, na.rm = TRUE),
+    n_lsoas = n(),
+    n_lads = n_distinct(lad_name),
+    .groups = "drop"
+  ) %>%
+  mutate(
+    national_imd_decile = case_when(
+      weighted_imd_rank <= 3284 ~ 1,
+      weighted_imd_rank <= 6568 ~ 2,
+      weighted_imd_rank <= 9852 ~ 3,
+      weighted_imd_rank <= 13136 ~ 4,
+      weighted_imd_rank <= 16420 ~ 5,
+      weighted_imd_rank <= 19704 ~ 6,
+      weighted_imd_rank <= 22988 ~ 7,
+      weighted_imd_rank <= 26272 ~ 8,
+      weighted_imd_rank <= 29556 ~ 9,
+      TRUE ~ 10
+    )
+  ) %>%
+  arrange(region)
+
+
+# Export outputs
+region_composition <- study_region_lookup %>%
+  group_by(region) %>%
+  summarise(
+    constituent_lads = paste(sort(unique(lad_name)), collapse = "; "),
+    .groups = "drop"
+  ) %>%
+  arrange(region)
+
+write_xlsx(
+  list(
+    weighted_imd_by_region = weighted_imd,
+    region_composition = region_composition,
+    unmatched_lookup_lads = tibble(lad_name = unmatched_lookup_lads)
+  ),
+  "population_weighted_imd_deciles_by_region.xlsx"
+)
+
+print(weighted_imd)
+
+```
+
