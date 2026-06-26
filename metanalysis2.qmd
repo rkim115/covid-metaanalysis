@@ -1,0 +1,209 @@
+---
+title: "metanalysis2"
+format: pdf
+editor: visual
+---
+
+```{r}
+library(readxl)
+library(dplyr)
+library(janitor)
+
+data <- read_excel("Population Weighted Data Extraction Spreadsheet.xlsx") |>
+  clean_names()
+
+# Detect percent vs proportion
+if (max(data$seroprevalence_estimate, na.rm=TRUE) > 1) {
+  data <- data %>%
+    mutate(
+      prop = seroprevalence_estimate / 100,
+      lower = lower_confidence_interval / 100,
+      upper = upper_confidence_interval / 100
+    )
+} else {
+  data <- data %>%
+    mutate(
+      prop = seroprevalence_estimate,
+      lower = lower_confidence_interval,
+      upper = upper_confidence_interval
+    )
+}
+
+# Compute standard error and variance
+# Use CI-based SE if available (assuming 95% CI), else binomial SE
+data <- data %>%
+  mutate(
+    se_ci = (upper - lower) / (2 * 1.96),
+    se_binom = sqrt(prop * (1 - prop) / sample_size),
+    # Choose SE: prefer CI-based if not NA, else use binomial
+    se = ifelse(!is.na(se_ci) & se_ci > 0, se_ci, se_binom),
+    vi = se^2
+  )
+
+# Inspect cleaning results
+summary(select(data, prop, lower, upper, sample_size, se, vi))
+
+```
+
+
+```{r}
+#| label: population-transformation
+
+library(metafor)
+
+# Prepare numerator (xi) from proportions for escalc
+data <- data %>%
+  mutate(xi = round(prop * sample_size),
+         ni = sample_size) %>%
+  filter(ni > 0)  # exclude any zero-size
+
+# Logit transform (PLO) and Freeman-Tukey (PFT) effect sizes
+dat_es <- escalc(
+  measure = "PLO",
+  xi = xi, ni = ni,
+  data = data,
+  drop00 = TRUE       # drop studies with 0 or n events if needed
+)
+dat_ft <- escalc(
+  measure = "PFT",
+  xi = xi, ni = ni,
+  data = data
+)
+
+# Combine results into one data frame
+data_trans <- data %>%
+  select(
+    study_id,
+    region,
+    country,
+    imd_decile,
+    population_weighted_decile,
+    study_design,
+    midpoint_month,
+    xi,
+    ni
+  ) %>%
+  bind_cols(
+    tibble(
+      yi_logit = dat_es$yi,
+      vi_logit = dat_es$vi,
+      yi_ft = dat_ft$yi,
+      vi_ft = dat_ft$vi
+    )
+  )
+
+# Rationale: logit improves normality; FTT stabilizes variance for proportions near 0/1.
+# We will meta-analyze both sets for comparison.
+
+```
+
+
+```{r}
+# Untransformed meta-analysis (using proportions directly)
+res_raw <- rma(yi = data$prop, vi = data$vi, method="REML")
+res_raw
+
+# Logit-transformed meta-analysis (REML)
+res_logit_REML <- rma(yi = yi_logit, vi = vi_logit, data = data_trans, method="REML")
+res_logit_REML
+
+# Back-transform pooled logit to proportion
+pooled_logit_est <- predict(res_logit_REML, transf=transf.ilogit, digits=3)
+cat("Pooled prevalence (logit model, REML):", 
+    round(pooled_logit_est$pred*100,1), "% (95% CI ", 
+    round(pooled_logit_est$ci.lb*100,1), "%, ", round(pooled_logit_est$ci.ub*100,1), "%)\n", sep="")
+
+# Freeman-Tukey meta-analysis (REML)
+res_ftt_REML <- rma(yi = yi_ft, vi = vi_ft, data = data_trans, method="REML")
+res_ftt_REML
+# Back-transform (metafor's transf.ipft with inverse-harmonic mean method)
+hm <- 1 / mean(1 / data_trans$ni)
+
+pooled_ftt_est <- predict(
+  res_ftt_REML,
+  transf = transf.ipft.hm,
+  targs = list(ni = hm)
+)
+cat("Pooled prevalence (FTT model, REML):", 
+    round(pooled_ftt_est$pred*100,1), "% (95% CI ", 
+    round(pooled_ftt_est$ci.lb*100,1), "%, ", round(pooled_ftt_est$ci.ub*100,1), "%)\n", sep="")
+
+# Sensitivity: Compare tau^2 estimators on logit data
+tau_methods <- c("REML", "DL", "PM", "ML", "HE", "SJ")
+res_list <- lapply(tau_methods, function(m){
+  rma(yi_logit, vi_logit, method=m, data=data_trans)
+})
+names(res_list) <- tau_methods
+
+# Construct comparison table
+comp <- tibble(
+  Method = tau_methods,
+  Estimate = sapply(res_list, function(m) round(m$b, 3)),
+  CI_lb = sapply(res_list, function(m) round(m$ci.lb, 3)),
+  CI_ub = sapply(res_list, function(m) round(m$ci.ub, 3)),
+  tau2 = sapply(res_list, function(m) round(m$tau2, 4)),
+  I2 = sapply(res_list, function(m) round(m$I2, 1)),
+  H2 = sapply(res_list, function(m) round(m$H2, 2)),
+  Q_p = sapply(res_list, function(m) round(m$QEp, 3))
+)
+print(comp)
+
+```
+
+```{r, fig.width=10, fig.height=18}
+# First half (studies 1–66)
+
+data1 <- data_trans[1:66, ]
+
+res1 <- rma(
+  yi = yi_logit,
+  vi = vi_logit,
+  data = data1,
+  method = "REML"
+)
+
+forest(
+  res1,
+  slab = paste(data1$study_id, data1$region, sep = ", "),
+  xlab = "Seroprevalence (proportion)",
+  transf = transf.ilogit,
+  digits = c(2, 1),
+  cex = 0.8
+)
+```
+
+\newpage
+
+```{r, fig.width=10, fig.height=18}
+# Second half (studies 67–132)
+
+data2 <- data_trans[67:132, ]
+
+res2 <- rma(
+  yi = yi_logit,
+  vi = vi_logit,
+  data = data2,
+  method = "REML"
+)
+
+forest(
+  res2,
+  slab = paste(data2$study_id, data2$region, sep = ", "),
+  xlab = "Seroprevalence (proportion)",
+  transf = transf.ilogit,
+  digits = c(2, 1),
+  cex = 0.8
+)
+```
+
+
+```{r}
+#| label: eggers-test
+
+funnel(res_logit_REML, main="Funnel Plot (logit model)")
+egger_test <- regtest(res_logit_REML, model="lm")
+print(egger_test)  # Egger's regression (intercept ≠ 0 means bias)
+
+
+```
+
